@@ -128,7 +128,7 @@ private fun ClockPanel(fg: Color, muted: Color, accent: Color, surface: Color) {
     }
     val time = now.format(DateTimeFormatter.ofPattern("HH:mm:ss"))
     Column(
-        Modifier.fillMaxWidth().weight(1f).background(surface, RoundedCornerShape(28.dp)).padding(22.dp),
+        Modifier.fillMaxWidth().height(420.dp).background(surface, RoundedCornerShape(28.dp)).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -153,7 +153,7 @@ private fun StopwatchPanel(fg: Color, muted: Color, accent: Color, surface: Colo
         }
     }
     Column(
-        Modifier.fillMaxWidth().weight(1f).background(surface, RoundedCornerShape(28.dp)).padding(22.dp),
+        Modifier.fillMaxWidth().height(420.dp).background(surface, RoundedCornerShape(28.dp)).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -188,11 +188,11 @@ private fun TimerPanel(fg: Color, muted: Color, accent: Color, surface: Color) {
         }
         if (remaining == 0) running = false
     }
-    LaunchedEffect(minutes, seconds, running) {
+    LaunchedEffect(minutes, seconds) {
         if (!running) remaining = minutes * 60 + seconds
     }
     Column(
-        Modifier.fillMaxWidth().weight(1f).background(surface, RoundedCornerShape(28.dp)).padding(22.dp),
+        Modifier.fillMaxWidth().height(420.dp).background(surface, RoundedCornerShape(28.dp)).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
