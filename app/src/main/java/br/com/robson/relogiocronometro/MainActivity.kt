@@ -1,6 +1,10 @@
 package br.com.robson.relogiocronometro
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -38,6 +42,8 @@ class MainActivity : ComponentActivity() {
 private fun FitnessClockApp() {
     var tab by remember { mutableStateOf(AppTab.CLOCK) }
     var theme by remember { mutableStateOf(AppTheme.DARK) }
+    var gymMode by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val bg = when (theme) {
         AppTheme.DARK -> Color(0xFF10141D)
         AppTheme.LIGHT -> Color(0xFFF2F5FA)
@@ -61,7 +67,7 @@ private fun FitnessClockApp() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("FITNESS TIME", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Text("Seu ritmo. Seu tempo.", color = fg, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Seu ritmo. Seu tempo.", color = fg, fontSize = if (gymMode) 29.sp else 25.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     var menuOpen by remember { mutableStateOf(false) }
                     Box {
@@ -98,10 +104,39 @@ private fun FitnessClockApp() {
                     }
                 }
 
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { gymMode = !gymMode }) {
+                        Text(if (gymMode) "✓ MODO ACADEMIA" else "MODO ACADEMIA", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = {
+                        if (!Settings.canDrawOverlays(context)) {
+                            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+                            context.startActivity(intent)
+                            Toast.makeText(context, "Ative 'Permitir sobreposição' e volte ao app.", Toast.LENGTH_LONG).show()
+                        } else {
+                            context.startService(Intent(context, FloatingClockService::class.java).putExtra(FloatingClockService.EXTRA_MODE, FloatingClockService.MODE_CLOCK))
+                        }
+                    }) { Text("RELÓGIO FLUTUANTE", color = fg, fontSize = 9.sp) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = {
+                        if (!Settings.canDrawOverlays(context)) {
+                            context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+                            Toast.makeText(context, "Ative 'Permitir sobreposição' e volte ao app.", Toast.LENGTH_LONG).show()
+                        } else {
+                            context.startService(Intent(context, FloatingClockService::class.java).putExtra(FloatingClockService.EXTRA_MODE, FloatingClockService.MODE_STOPWATCH))
+                        }
+                    }) { Text("CRONÔMETRO FLUTUANTE", color = fg, fontSize = 9.sp) }
+                    TextButton(onClick = { context.stopService(Intent(context, FloatingClockService::class.java)) }) {
+                        Text("FECHAR FLUTUANTE", color = muted, fontSize = 9.sp)
+                    }
+                }
+
                 when (tab) {
-                    AppTab.CLOCK -> ClockPanel(fg, muted, accent, surface)
-                    AppTab.STOPWATCH -> StopwatchPanel(fg, muted, accent, surface)
-                    AppTab.TIMER -> TimerPanel(fg, muted, accent, surface)
+                    AppTab.CLOCK -> ClockPanel(fg, muted, accent, surface, gymMode)
+                    AppTab.STOPWATCH -> StopwatchPanel(fg, muted, accent, surface, gymMode)
+                    AppTab.TIMER -> TimerPanel(fg, muted, accent, surface, gymMode)
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
@@ -118,7 +153,7 @@ private fun FitnessClockApp() {
 }
 
 @Composable
-private fun ClockPanel(fg: Color, muted: Color, accent: Color, surface: Color) {
+private fun ClockPanel(fg: Color, muted: Color, accent: Color, surface: Color, gymMode: Boolean) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -134,7 +169,7 @@ private fun ClockPanel(fg: Color, muted: Color, accent: Color, surface: Color) {
     ) {
         Text("HORA ATUAL", color = muted, letterSpacing = 3.sp, fontSize = 12.sp)
         Spacer(Modifier.height(22.dp))
-        Text(time, color = fg, fontSize = 54.sp, fontWeight = FontWeight.Black, letterSpacing = (-2).sp)
+        Text(time, color = fg, fontSize = if (gymMode) 68.sp else 54.sp, fontWeight = FontWeight.Black, letterSpacing = (-2).sp)
         Spacer(Modifier.height(18.dp))
         Box(Modifier.size(10.dp).background(accent, CircleShape))
         Spacer(Modifier.height(12.dp))
@@ -143,7 +178,7 @@ private fun ClockPanel(fg: Color, muted: Color, accent: Color, surface: Color) {
 }
 
 @Composable
-private fun StopwatchPanel(fg: Color, muted: Color, accent: Color, surface: Color) {
+private fun StopwatchPanel(fg: Color, muted: Color, accent: Color, surface: Color, gymMode: Boolean) {
     var running by remember { mutableStateOf(false) }
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(running) {
@@ -159,7 +194,7 @@ private fun StopwatchPanel(fg: Color, muted: Color, accent: Color, surface: Colo
     ) {
         Text("CRONÔMETRO", color = muted, letterSpacing = 3.sp, fontSize = 12.sp)
         Spacer(Modifier.height(26.dp))
-        Text(formatMillis(elapsed), color = fg, fontSize = 48.sp, fontWeight = FontWeight.Black)
+        Text(formatMillis(elapsed), color = fg, fontSize = if (gymMode) 62.sp else 48.sp, fontWeight = FontWeight.Black)
         Spacer(Modifier.height(32.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
@@ -176,7 +211,7 @@ private fun StopwatchPanel(fg: Color, muted: Color, accent: Color, surface: Colo
 }
 
 @Composable
-private fun TimerPanel(fg: Color, muted: Color, accent: Color, surface: Color) {
+private fun TimerPanel(fg: Color, muted: Color, accent: Color, surface: Color, gymMode: Boolean) {
     var minutes by remember { mutableIntStateOf(1) }
     var seconds by remember { mutableIntStateOf(0) }
     var remaining by remember { mutableIntStateOf(60) }
@@ -198,7 +233,7 @@ private fun TimerPanel(fg: Color, muted: Color, accent: Color, surface: Color) {
     ) {
         Text("DESCANSO ENTRE SÉRIES", color = muted, letterSpacing = 2.sp, fontSize = 11.sp)
         Spacer(Modifier.height(20.dp))
-        Text(formatSeconds(remaining), color = fg, fontSize = 58.sp, fontWeight = FontWeight.Black)
+        Text(formatSeconds(remaining), color = fg, fontSize = if (gymMode) 70.sp else 58.sp, fontWeight = FontWeight.Black)
         if (!running) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
